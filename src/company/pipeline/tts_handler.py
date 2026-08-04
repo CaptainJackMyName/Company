@@ -93,12 +93,16 @@ class QwenTTSHandler(BaseHandler[Any, Any]):
 
     def process(self, item: Any) -> Iterator[Any]:
         if item is END_OF_RESPONSE:
+            logger.info("[TTS] 收到 END_OF_RESPONSE，产出 AUDIO_RESPONSE_DONE")
             yield AUDIO_RESPONSE_DONE
             return
 
         text = str(item).strip()
         if not text:
+            logger.info("[TTS] 收到空文本，跳过")
             return
+
+        logger.info("[TTS] 收到合成请求，文本: %s", text[:80])
 
         assert self.ws is not None, "TTS WebSocket 未初始化"
 
@@ -107,6 +111,7 @@ class QwenTTSHandler(BaseHandler[Any, Any]):
             try:
                 self.ws.send(json.dumps({"type": "input.text", "text": text}))
                 self.ws.send(json.dumps({"type": "input.done"}))
+                logger.info("[TTS] 已发送 input.text + input.done")
                 break
             except ConnectionClosed as e:
                 logger.warning(
@@ -125,7 +130,14 @@ class QwenTTSHandler(BaseHandler[Any, Any]):
                 logger.error("Qwen TTS 发送请求异常: %s: %s", type(e).__name__, e)
                 return
 
-        yield from self._drain_current_utterance()
+        logger.info("[TTS] 开始接收音频块...")
+        chunk_count = 0
+        for chunk in self._drain_current_utterance():
+            chunk_count += 1
+            if chunk_count == 1:
+                logger.info("[TTS] 收到首个音频块 (%dB)，yield 到队列", len(chunk))
+            yield chunk
+        logger.info("[TTS] 本句音频接收完毕，共 %d 个音频块", chunk_count)
 
     def _drain_current_utterance(self) -> Iterator[bytes]:
         """产出本次 input.done 触发的所有音频块，直到 session.done 或超时。"""
@@ -150,6 +162,7 @@ class QwenTTSHandler(BaseHandler[Any, Any]):
                 return
 
             if isinstance(message, bytes):  # 二进制帧即 PCM 音频块
+                logger.info("[TTS] 收到二进制音频块 (%dB)", len(message))
                 yield message
                 continue
 
@@ -163,19 +176,25 @@ class QwenTTSHandler(BaseHandler[Any, Any]):
             if msg_type == "audio.chunk":
                 audio = base64.b64decode(msg["audio_b64"])
                 if audio:  # 跳过纯时间戳的空音频尾帧
+                    logger.info("[TTS] audio.chunk 解码后 %dB", len(audio))
                     yield audio
+                else:
+                    logger.info("[TTS] audio.chunk 为空尾帧，跳过")
             elif msg_type == "audio.start":
-                logger.debug("TTS 合成中: %r", msg.get("sentence_text", ""))
+                logger.info("[TTS] audio.start: %s", msg.get("sentence_text", "")[:80])
             elif msg_type == "audio.done":
                 if msg.get("error"):
                     logger.error("TTS 句子合成失败: %s", msg)
+                else:
+                    logger.info("[TTS] audio.done")
             elif msg_type == "session.done":
+                logger.info("[TTS] session.done，本句结束")
                 return
             elif msg_type == "error":
                 logger.error("TTS 合成错误: %s", msg.get("message", msg))
                 return
             else:
-                logger.debug("TTS 未知消息: %s", msg)
+                logger.info("[TTS] 未知消息类型: %s", msg_type)
 
     def cleanup(self) -> None:
         logger.debug("Stopping QwenTTSHandler")

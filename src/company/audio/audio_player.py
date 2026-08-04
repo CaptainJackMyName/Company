@@ -46,9 +46,11 @@ class AudioPlayer:
                     continue
 
                 if item is PIPELINE_END:
+                    logger.info("[AudioPlayer] 收到 PIPELINE_END，退出")
                     break
 
                 if item is AUDIO_RESPONSE_DONE:
+                    logger.info("[AudioPlayer] 收到 AUDIO_RESPONSE_DONE，等待排空后恢复监听")
                     # 等待底层音频缓冲区排空，确保扬声器播放完毕
                     # 再清除 speaking 事件，避免视频过早切换
                     try:
@@ -57,14 +59,16 @@ class AudioPlayer:
                         pass
                     self.speaking.clear()
                     self.should_listen.set()
-                    logger.debug("本轮语音播放结束，恢复监听")
+                    logger.info("[AudioPlayer] speaking 已清除，should_listen 已置位")
                     continue
 
                 if isinstance(item, (bytes, bytearray)) and item:
                     if not self.speaking.is_set():
                         self.speaking.set()
-                        logger.info("开始播放 AI 语音 (首块 %dB)", len(item))
+                        logger.info("[AudioPlayer] 首个音频块 (%dB)，speaking 已置位", len(item))
                     pcm = np.frombuffer(bytes(item), dtype=np.int16)
+                    logger.info("[AudioPlayer] 播放音频块 %d 采样点 (%.0fms)",
+                                len(pcm), len(pcm) / self.sample_rate * 1000)
                     stream.write(pcm)
-
-        logger.debug("AudioPlayer stopped")
+                else:
+                    logger.info("[AudioPlayer] 收到非音频数据: type=%s", type(item).__name__)

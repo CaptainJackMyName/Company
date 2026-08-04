@@ -63,6 +63,8 @@ class BaseHandler(Generic[InT, OutT]):
                     if self.last_time > self.min_time_to_debug:
                         logger.log(self.timing_log_level, "%s: %.3f s", self.__class__.__name__, self.last_time)
                     self.queue_out.put(output)
+                    logger.info("[BaseHandler] %s put -> queue_out (qsize=%d)",
+                                self.__class__.__name__, self.queue_out.qsize())
                     start_time = perf_counter()
             except Exception as e:
                 logger.error(
