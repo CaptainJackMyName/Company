@@ -1,0 +1,33 @@
+[build-system]
+requires = ["uv_build>=0.9.28,<0.10.0"]
+build-backend = "uv_build"
+
+[[tool.uv.index]]
+url = "https://mirrors.aliyun.com/pypi/simple"
+default = true
+
+[project]
+name = "company"
+version = "0.1.0"
+description = "AI伴侣：VAD -> ASR -> LLM -> TTS 全双工语音交互管线"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "faster-whisper==1.2.1",
+    "flet>=0.28.0",
+    "flet-video>=0.2.0",
+    "numpy>=2.5.1",
+    "onnxruntime>=1.28.0",
+    "openai>=2.52.0",
+    "python-dotenv>=1.2.2",
+    "rich>=15.0.0",
+    "scipy>=1.18.0",
+    "sounddevice>=0.5.5",
+    "websockets>=15.0.1",
+]
+
+[project.scripts]
+company = "company.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/company"]
