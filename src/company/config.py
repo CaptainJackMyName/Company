@@ -12,6 +12,7 @@ DEFAULT_VAD_MODEL_PATH = PACKAGE_ROOT / "models" / "silero-vad-v5" / "model.onnx
 DEFUALT_WHISPER_MODEL_DIR = os.path.join(PACKAGE_ROOT, "models", "faster-whisper", "small")
 DEFAULT_IDLE_VIDEO_PATH = PACKAGE_ROOT / "assets" / "videos" / "idle_mode.mp4"
 DEFAULT_SPEAK_VIDEO_PATH = PACKAGE_ROOT / "assets" / "videos" / "speak_mode.mp4"
+DEFAULT_FLASHHEAD_IMAGE_PATH = PACKAGE_ROOT / "assets" / "images" / "beauty.jpg"
 
 DEFAULT_SYSTEM_PROMPT = (
     "你是一个温柔、友好的AI伴侣。请用简短、口语化的中文回复，"
@@ -61,6 +62,14 @@ class AppConfig:
     tts_language: str = "Auto"
     tts_sample_rate: int = 24000
 
+    # FlashHead（SoulX-FlashHead 口型对齐视频生成服务，MJPEG 流式接口）
+    flashhead_url: str = "http://10.68.46.2:28012"
+    flashhead_image: Path = DEFAULT_FLASHHEAD_IMAGE_PATH
+    flashhead_seed: int = 9999
+    flashhead_use_face_crop: bool = False
+    flashhead_connect_timeout_s: float = 10.0
+    flashhead_read_timeout_s: float = 180.0
+
     # UI
     idle_video: Path = DEFAULT_IDLE_VIDEO_PATH
     speak_video: Path = DEFAULT_SPEAK_VIDEO_PATH
@@ -87,6 +96,12 @@ class AppConfig:
             cfg.tts_language = language
         if prompt := os.environ.get("SYSTEM_PROMPT"):
             cfg.system_prompt = prompt
+        if url := os.environ.get("FLASHHEAD_URL"):
+            cfg.flashhead_url = url
+        if image := os.environ.get("FLASHHEAD_IMAGE"):
+            cfg.flashhead_image = Path(image)
+        if seed := os.environ.get("FLASHHEAD_SEED"):
+            cfg.flashhead_seed = int(seed)
         if rate := os.environ.get("MIC_SAMPLE_RATE"):
             cfg.mic_sample_rate = int(rate)
         if channels := os.environ.get("MIC_CHANNELS"):

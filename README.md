@@ -10,6 +10,10 @@ CUDA_VISIBLE_DEVICES=1 vllm serve /data1/workspace/panfei/models/Qwen/Qwen3-TTS-
 --omni --port 28091
 ```
 
+## FAQ
+1. Q: ImportError: libcudart.so.13: cannot open shared object file: No such file or directory
+   A: export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.12/site-packages/nvidia/cu13/lib:$LD_LIBRARY_PATH
+
 ## References
 1. [Silero-VAD](https://github.com/snakers4/silero-vad)
 2. [Whisper](https://github.com/openai/whisper)

@@ -48,6 +48,7 @@ def main() -> None:
     text_prompt_queue: Queue = Queue()
     lm_response_queue: Queue = Queue()
     audio_out_queue: Queue = Queue()
+    video_frame_queue: Queue = Queue()  # AudioPlayer -> VideoPlayer 的口型视频帧
 
     vad = VADHandler(
         stop_event,
@@ -113,9 +114,16 @@ def main() -> None:
     player = AudioPlayer(
         stop_event,
         input_queue=audio_out_queue,
+        frame_queue=video_frame_queue,
         should_listen=should_listen,
         speaking=speaking,
         sample_rate=config.tts_sample_rate,
+        flashhead_url=config.flashhead_url,
+        flashhead_image=config.flashhead_image,
+        flashhead_seed=config.flashhead_seed,
+        flashhead_use_face_crop=config.flashhead_use_face_crop,
+        flashhead_connect_timeout_s=config.flashhead_connect_timeout_s,
+        flashhead_read_timeout_s=config.flashhead_read_timeout_s,
     )
 
     manager = ThreadManager([mic, vad, stt, llm, tts, player])
@@ -126,6 +134,7 @@ def main() -> None:
         speaking=speaking,
         idle_video=config.idle_video,
         speak_video=config.speak_video,
+        frame_queue=video_frame_queue,
         window_name=config.window_name,
     )
     console.print("[green]启动完成，请开始说话。")
