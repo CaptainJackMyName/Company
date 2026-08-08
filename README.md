@@ -10,6 +10,17 @@ CUDA_VISIBLE_DEVICES=1 vllm serve /data1/workspace/panfei/models/Qwen/Qwen3-TTS-
 --omni --port 28091
 ```
 
+### SoulX-FlashHead
+```bash
+export CKPT_DIR=/data//models/Soul-AILab/SoulX-FlashHead-1_3B
+export WAV2VEC_DIR=/data/models/facebook/wav2vec2-base-960h
+export MODEL_TYPE=lite # lite or pro
+export CUDA_VISIBLE_DEVICES=0
+export TORCHDYNAMO_DISABLE=1
+
+python stream_api.py
+```
+
 ## FAQ
 1. Q: ImportError: libcudart.so.13: cannot open shared object file: No such file or directory
    A: export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.12/site-packages/nvidia/cu13/lib:$LD_LIBRARY_PATH
